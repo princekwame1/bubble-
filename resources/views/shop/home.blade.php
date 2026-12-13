@@ -49,17 +49,7 @@
 @section('content')
 @php $heroPhoto = file_exists(public_path('img/hero.jpg')); @endphp
 <section class="hero {{ $heroPhoto ? 'photo' : '' }}" @if ($heroPhoto) style="--hero-img: url('{{ asset('img/hero.jpg') }}')" @endif>
-    <div class="hero-bubbles" aria-hidden="true">
-        @for ($i = 0; $i < 45; $i++)
-            @php
-                $x = ($i * 37) % 100;
-                $size = 18 + ($i * 53) % 95;
-                $dur = 8 + ($i * 7) % 11;
-                $delay = -(($i * 13) % ($dur * 10)) / 10;
-            @endphp
-            <span style="left: {{ $x }}%; width: {{ $size }}px; height: {{ $size }}px; animation-delay: {{ $delay }}s, {{ $delay }}s; animation-duration: {{ $dur }}s, {{ 3 + $i % 4 }}s"></span>
-        @endfor
-    </div>
+    @include('shop.partials.bubbles', ['count' => 45])
     <div class="wrap">
         <div class="hero-panel">
             <div class="hero-copy">
@@ -97,6 +87,26 @@
         </div>
     </div>
 </section>
+
+@if (\App\Support\Referrals::enabled())
+<section class="sec" id="refer">
+    <div class="wrap">
+        <div class="refer-ad">
+            <div>
+                <span class="kicker">Refer &amp; Earn</span>
+                <h2>Share the bubbles, earn real cash</h2>
+                <p>@if (\App\Support\Referrals::hasDiscount())Friends get <b>{{ \App\Support\Referrals::describe('discount') }} off</b> their first order. @endif Share your link and earn <b>{{ \App\Support\Referrals::describe('reward') }}</b> when their order is delivered, paid straight to your Mobile Money.</p>
+                <a class="btn-bubble pink" href="{{ route('refer') }}">Get my referral link</a>
+            </div>
+            <div class="refer-ad-steps">
+                <span>🔗 Share your link</span>
+                <span>🛒 Friend orders</span>
+                <span>📱 Cash to MoMo</span>
+            </div>
+        </div>
+    </div>
+</section>
+@endif
 
 <section class="sec" id="delivery">
     <div class="wrap">

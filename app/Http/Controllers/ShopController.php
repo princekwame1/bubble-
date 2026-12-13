@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Referrer;
 use App\Support\Cart;
 use App\Support\OrderSms;
 use App\Support\Paystack;
+use App\Support\Referrals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -62,6 +64,13 @@ class ShopController extends Controller
         return redirect()->route('cart');
     }
 
+    public function remove(Product $product)
+    {
+        Cart::put($product->id, 0);
+
+        return redirect()->route('cart')->with('popped', $product->name.' removed from your cart.');
+    }
+
     public function checkout()
     {
         $lines = Cart::lines();
@@ -73,6 +82,11 @@ class ShopController extends Controller
             'lines' => $lines,
             'subtotal' => Cart::subtotal(),
             'zones' => DeliveryZone::where('is_active', true)->orderBy('fee')->get(),
+            'referral' => Referrals::enabled() ? [
+                'code' => session('ref'),
+                'rule' => Referrals::rule('discount'),
+                'label' => Referrals::describe('discount'),
+            ] : null,
         ]);
     }
 
@@ -90,7 +104,22 @@ class ShopController extends Controller
             'landmark' => 'nullable|string|max:255',
             'payment_method' => 'required|in:'.implode(',', array_keys(Order::PAYMENTS)),
             'note' => 'nullable|string|max:500',
+            'referral_code' => 'nullable|string|max:20',
         ], ['phone.regex' => 'Enter a valid Ghana number, e.g. 024 123 4567.']);
+
+        $referrer = null;
+        $referralNote = null;
+        if (Referrals::enabled() && filled($data['referral_code'] ?? null)) {
+            $referrer = Referrals::find($data['referral_code']);
+            if (! $referrer) {
+                return back()->withInput()->withErrors(['referral_code' => "That referral code isn't valid. Check it or leave it empty."]);
+            }
+            if (! Referrals::eligible($referrer, $data['phone'])) {
+                $referrer = null;
+                $referralNote = 'Referral discounts are for a new customer\'s first order, so none was applied.';
+            }
+        }
+        unset($data['referral_code']);
 
         $lines = Cart::lines();
         if ($lines->isEmpty()) {
@@ -106,14 +135,20 @@ class ShopController extends Controller
         $zone = DeliveryZone::findOrFail($data['delivery_zone_id']);
         $subtotal = (float) $lines->sum('line');
 
-        $order = DB::transaction(function () use ($data, $zone, $lines, $subtotal) {
+        $discount = $referrer ? Referrals::amount('discount', $subtotal) : 0;
+
+        $order = DB::transaction(function () use ($data, $zone, $lines, $subtotal, $discount, $referrer) {
             $order = Order::create($data + [
                 'code' => 'BB-'.strtoupper(Str::random(6)),
                 'phone' => preg_replace('/\s+/', '', $data['phone']),
                 'zone_name' => $zone->name,
                 'subtotal' => $subtotal,
                 'delivery_fee' => $zone->fee,
-                'total' => $subtotal + (float) $zone->fee,
+                'discount' => $discount,
+                'total' => $subtotal - $discount + (float) $zone->fee,
+                'referrer_id' => $referrer?->id,
+                'referral_reward' => $referrer ? Referrals::amount('reward', $subtotal) : 0,
+                'referral_status' => $referrer ? 'pending' : null,
             ]);
             foreach ($lines as $l) {
                 $order->items()->create([
@@ -129,6 +164,10 @@ class ShopController extends Controller
         });
 
         Cart::clear();
+        session()->forget('ref');
+        if ($referralNote) {
+            session()->flash('referral_note', $referralNote);
+        }
         OrderSms::placed($order);
 
         if ($order->payment_method === 'momo') {
@@ -159,6 +198,11 @@ class ShopController extends Controller
 
     public function track(Order $order)
     {
-        return view('shop.track', ['order' => $order->load('items')]);
+        // Every customer gets their own link to share once they've ordered.
+        $myReferral = Referrals::enabled() && $order->status !== 'cancelled'
+            ? Referrer::forCustomer($order->customer_name, $order->phone)
+            : null;
+
+        return view('shop.track', ['order' => $order->load('items'), 'myReferral' => $myReferral]);
     }
 }

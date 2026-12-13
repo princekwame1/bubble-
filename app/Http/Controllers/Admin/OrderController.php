@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Support\OrderSms;
+use App\Support\Referrals;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -24,7 +25,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        return view('admin.orders.show', ['order' => $order->load('items')]);
+        return view('admin.orders.show', ['order' => $order->load('items', 'referrer', 'smsMessages')]);
     }
 
     public function updateStatus(Request $request, Order $order)
@@ -41,6 +42,7 @@ class OrderController extends Controller
 
         if ($changed) {
             OrderSms::statusChanged($order);
+            Referrals::sync($order);
         }
 
         return back()->with('status', "Order {$order->code} marked as {$order->status_label}.");

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SmsMessage;
 use App\Models\User;
 use App\Support\TextTango;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,6 +101,73 @@ class TextTangoSmsTest extends TestCase
         config(['services.texttango.token' => null]);
 
         $this->assertFalse(TextTango::send('0241234567', 'hello'));
+        Http::assertNothingSent();
+    }
+
+    private function order(): Order
+    {
+        return Order::create([
+            'code' => 'BB-TEST02', 'customer_name' => 'Kofi', 'phone' => '0551234567', 'address' => 'Spintex',
+            'zone_name' => 'Spintex', 'payment_method' => 'cod', 'subtotal' => 89, 'delivery_fee' => 30, 'total' => 119,
+        ]);
+    }
+
+    public function test_order_texts_are_logged_with_their_outcome(): void
+    {
+        $this->fakeSuccess();
+        $order = $this->order();
+
+        $this->actingAs(User::factory()->create())
+            ->patch(route('dashboard.orders.status', $order), ['status' => 'confirmed']);
+
+        $sms = SmsMessage::sole();
+        $this->assertSame($order->id, $sms->order_id);
+        $this->assertSame('sent', $sms->status);
+        $this->assertSame('cmp_1', $sms->provider_id);
+        $this->assertSame(1, $sms->attempts);
+        $this->assertNotNull($sms->sent_at);
+
+        $this->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('SMS messages')->assertSee('is confirmed');
+        $this->get(route('dashboard.sms'))->assertOk()->assertSee('BB-TEST02');
+    }
+
+    public function test_failed_texts_keep_the_provider_error(): void
+    {
+        Http::fake(['app.texttango.com/*' => Http::response(['errors' => [['detail' => 'Insufficient balance']]], 402)]);
+        $order = $this->order();
+
+        $this->actingAs(User::factory()->create())
+            ->patch(route('dashboard.orders.status', $order), ['status' => 'delivered']);
+
+        $sms = SmsMessage::sole();
+        $this->assertSame('failed', $sms->status);
+        $this->assertStringContainsString('Insufficient balance', $sms->error);
+    }
+
+    public function test_admin_can_resend_a_failed_text(): void
+    {
+        $order = $this->order();
+        $sms = SmsMessage::record('0551234567', 'Your order is on the way', 'Order Out for delivery', $order);
+        $sms->forceFill(['status' => 'failed', 'error' => 'HTTP 500: boom', 'attempts' => 1])->save();
+        $this->fakeSuccess();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('dashboard.sms.resend', $sms))
+            ->assertRedirect()->assertSessionHas('status');
+
+        Http::assertSent(fn (Request $r) => $r['to'] === ['+233551234567'] && $r['body'] === 'Your order is on the way');
+        $sms->refresh();
+        $this->assertSame('sent', $sms->status);
+        $this->assertSame(2, $sms->attempts);
+        $this->assertNull($sms->error);
+    }
+
+    public function test_guests_cannot_resend(): void
+    {
+        $this->fakeSuccess();
+        $sms = SmsMessage::record('0551234567', 'hi', 'Test');
+
+        $this->post(route('dashboard.sms.resend', $sms))->assertRedirect(route('login'));
         Http::assertNothingSent();
     }
 }

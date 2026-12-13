@@ -9,7 +9,7 @@
         <h1>Your cart 🛒</h1>
         @if ($lines->isEmpty())
             <div class="panel empty">
-                <img src="{{ asset('img/bubble-gun.gif') }}" alt="">
+                <img src="{{ asset('img/bubble-gun.png') }}" alt="">
                 <h2>Your cart has no bubbles yet</h2>
                 <p style="margin:8px 0 20px;font-weight:600;color:var(--ink-soft)">Let's fix that.</p>
                 <a class="btn-bubble" href="{{ route('home') }}#shop">Shop bubble guns</a>
@@ -28,6 +28,10 @@
                                 <button name="qty" value="{{ $l['qty'] + 1 }}" aria-label="More" @disabled($l['qty'] >= $l['product']->stock)>+</button>
                             </form>
                             <strong class="price" style="font-size:1.2rem">{{ cedi($l['line']) }}</strong>
+                            <form method="POST" action="{{ route('cart.remove', $l['product']) }}">
+                                @csrf @method('DELETE')
+                                <button class="line-remove" aria-label="Remove {{ $l['product']->name }} from cart" title="Remove">✕</button>
+                            </form>
                         </div>
                     @endforeach
                 </div>

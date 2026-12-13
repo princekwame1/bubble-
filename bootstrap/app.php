@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Paystack calls this server-to-server; it is authenticated by its signature instead.
         $middleware->validateCsrfTokens(except: ['paystack/webhook']);
+        // Remember ?ref=CODE from shared links for the checkout discount.
+        $middleware->web(append: [\App\Http\Middleware\CaptureReferral::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

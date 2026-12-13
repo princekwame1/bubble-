@@ -39,6 +39,16 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function referrer()
+    {
+        return $this->belongsTo(Referrer::class);
+    }
+
+    public function smsMessages()
+    {
+        return $this->hasMany(SmsMessage::class)->latest('id');
+    }
+
     public function zone()
     {
         return $this->belongsTo(DeliveryZone::class, 'delivery_zone_id');

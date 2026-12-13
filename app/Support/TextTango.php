@@ -17,6 +17,13 @@ use Throwable;
  */
 class TextTango
 {
+    /**
+     * Messages with this label carry a one-time code. TextTango refuses codes on
+     * the campaigns endpoint, so they go one number at a time to
+     * POST /sms/transactional/send with sms_type=otp.
+     */
+    public const OTP_LABEL = 'Referral sign-in';
+
     public static function enabled(): bool
     {
         return (bool) config('services.texttango.token');
@@ -45,44 +52,79 @@ class TextTango
      */
     public static function send(string|array $to, string $message, string $label = 'BubblePop order update'): bool
     {
+        return self::deliver($to, $message, $label)['status'] === 'sent';
+    }
+
+    /**
+     * Send and report what happened, for the dashboard's SMS log.
+     *
+     * @param  string|array<int, string>  $to
+     * @return array{status: 'sent'|'failed'|'skipped', id?: ?string, error?: string}
+     */
+    public static function deliver(string|array $to, string $message, string $label = 'BubblePop order update'): array
+    {
         $numbers = collect((array) $to)->map(fn ($n) => self::normalize((string) $n))->filter()->unique()->values()->all();
 
         if (! $numbers) {
             Log::warning('TextTango: no valid phone number', ['to' => $to]);
 
-            return false;
+            return ['status' => 'failed', 'error' => 'No valid Ghana phone number.'];
         }
 
         if (! self::enabled()) {
             Log::info('TextTango (not configured, SMS not sent)', ['to' => $numbers, 'message' => $message]);
 
-            return false;
+            return ['status' => 'skipped', 'error' => 'TextTango is not configured (TEXTTANGO_TOKEN is empty).'];
         }
 
         try {
-            $response = Http::withToken(config('services.texttango.token'))
+            $http = Http::withToken(config('services.texttango.token'))
                 ->acceptJson()
                 ->asJson()
                 ->timeout(15)
-                ->retry(2, 500, throw: false)
-                ->post(rtrim(config('services.texttango.base_url'), '/').'/'.ltrim(config('services.texttango.send_path'), '/'), [
+                ->retry(2, 500, throw: false);
+            $base = rtrim(config('services.texttango.base_url'), '/');
+
+            if ($label === self::OTP_LABEL) {
+                foreach ($numbers as $number) {
+                    $response = $http->post($base.'/sms/transactional/send', [
+                        'from' => config('services.texttango.otp_sender') ?: config('services.texttango.sender'),
+                        'to' => $number,
+                        'message' => $message,
+                        'sms_type' => 'otp',
+                    ]);
+                    if (! $response->successful()) {
+                        break;
+                    }
+                }
+            } else {
+                $response = $http->post($base.'/'.ltrim(config('services.texttango.send_path'), '/'), [
                     'from' => config('services.texttango.sender'),
                     'campaign_name' => $label,
                     'body' => $message,
                     'to' => $numbers,
                 ]);
-
-            if ($response->successful()) {
-                Log::info('TextTango: SMS sent', ['to' => $numbers, 'id' => $response->json('data.id')]);
-
-                return true;
             }
 
-            Log::error('TextTango: send failed', ['to' => $numbers, 'status' => $response->status(), 'body' => $response->json() ?? $response->body()]);
+            if ($response->successful()) {
+                $id = $response->json('data.id') ?? $response->json('id');
+                Log::info('TextTango: SMS sent', ['to' => $numbers, 'id' => $id]);
+
+                return ['status' => 'sent', 'id' => $id !== null ? (string) $id : null];
+            }
+
+            $body = $response->json() ?? $response->body();
+            Log::error('TextTango: send failed', ['to' => $numbers, 'status' => $response->status(), 'body' => $body]);
+
+            $detail = is_array($body)
+                ? ($body['errors'][0]['detail'] ?? $body['errors'][0]['title'] ?? $body['message'] ?? json_encode($body))
+                : $body;
+
+            return ['status' => 'failed', 'error' => mb_strimwidth("HTTP {$response->status()}: {$detail}", 0, 500, '…')];
         } catch (Throwable $e) {
             Log::error('TextTango: request error', ['to' => $numbers, 'error' => $e->getMessage()]);
-        }
 
-        return false;
+            return ['status' => 'failed', 'error' => mb_strimwidth($e->getMessage(), 0, 500, '…')];
+        }
     }
 }

@@ -22,6 +22,8 @@
             <tbody class="totals">
                 <tr><td colspan="3" style="text-align:right" class="muted">Subtotal</td><td class="num-cell" style="text-align:right">{{ cedi($order->subtotal) }}</td></tr>
                 <tr><td colspan="3" style="text-align:right" class="muted">Delivery ({{ $order->zone_name }})</td><td class="num-cell" style="text-align:right">{{ cedi($order->delivery_fee) }}</td></tr>
+                @if ($order->discount > 0)<tr><td colspan="3" style="text-align:right" class="muted">Referral discount</td><td class="num-cell" style="text-align:right">− {{ cedi($order->discount) }}</td></tr>@endif
+                @if ($order->referrer)<tr><td colspan="4" style="text-align:right" class="muted">Referred by {{ $order->referrer->name }} ({{ $order->referrer->code }}) · reward {{ cedi($order->referral_reward) }} · {{ $order->referral_status }}</td></tr>@endif
                 <tr class="grand"><td colspan="3" style="text-align:right">Total</td><td class="num-cell" style="text-align:right">{{ cedi($order->total) }}</td></tr>
             </tbody>
         </table>
@@ -53,6 +55,18 @@
                 @if ($order->note)<dt>Note</dt><dd>{{ $order->note }}</dd>@endif
                 <dt>Placed</dt><dd>{{ $order->created_at->format('D j M Y, g:ia') }}</dd>
             </dl>
+        </div>
+        <div class="card card-pad">
+            <h3 style="margin-bottom:14px;font-weight:500">SMS messages</h3>
+            @if ($order->smsMessages->isEmpty())
+                <p class="muted">No texts sent for this order yet.</p>
+            @else
+                <ul class="sms-list">
+                    @foreach ($order->smsMessages as $sms)
+                        @include('admin.partials.sms-item', ['sms' => $sms])
+                    @endforeach
+                </ul>
+            @endif
         </div>
     </div>
 </div>

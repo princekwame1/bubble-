@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign in — Bubble Blast</title>
+    <title>Sign in — BubblePop</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
     <link rel="stylesheet" href="{{ asset('css/shop.css') }}?v={{ filemtime(public_path('css/shop.css')) }}">
 </head>
@@ -10,7 +10,7 @@
     <div class="bubble-layer" aria-hidden="true"></div>
     <form class="login-card" method="POST" action="{{ url('/login') }}">
         @csrf
-        <img src="{{ asset('img/bubble-gun.gif') }}" alt="" class="login-gun">
+        <img src="{{ asset('img/bubble-gun.png') }}" alt="" class="login-gun">
         <h1>Shop dashboard</h1>
         <p>Sign in to manage orders and deliveries.</p>
         @error('email')<div class="flash flash-err">{{ $message }}</div>@enderror

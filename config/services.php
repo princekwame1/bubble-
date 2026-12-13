@@ -32,12 +32,14 @@ return [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
         'public_key' => env('PAYSTACK_PUBLIC_KEY'),
         // Paystack needs an email; customers without one get <phone>@this-domain.
-        'email_domain' => env('PAYSTACK_EMAIL_DOMAIN', 'customers.bubblepop.com.gh'),
+        'email_domain' => env('PAYSTACK_EMAIL_DOMAIN', 'customers.bubblegungh.com'),
     ],
 
     'texttango' => [
         'token' => env('TEXTTANGO_TOKEN'),
-        'sender' => env('TEXTTANGO_SENDER', 'BubblePop'),
+        'sender' => env('TEXTTANGO_SENDER', 'FrenchDoxa'),
+        // Sender ID for sign-in codes; must be confirmed for OTP in TextTango. Defaults to the sender above.
+        'otp_sender' => env('TEXTTANGO_OTP_SENDER'),
         'base_url' => env('TEXTTANGO_BASE_URL', 'https://app.texttango.com/api/v2'),
         'send_path' => env('TEXTTANGO_SEND_PATH', 'campaigns'),
         // Comma-separated numbers that get a text for every new order, e.g. 0241234567

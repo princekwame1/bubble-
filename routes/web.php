@@ -3,15 +3,19 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ReferralController as AdminReferralController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\ZoneController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
 
 // SEO
 Route::get('/robots.txt', function () {
-    $lines = ['User-agent: *', 'Disallow: /cart', 'Disallow: /checkout', 'Disallow: /track/', 'Disallow: /dashboard', 'Disallow: /login', '', 'Sitemap: '.url('/sitemap.xml')];
+    $lines = ['User-agent: *', 'Disallow: /cart', 'Disallow: /checkout', 'Disallow: /track/', 'Disallow: /dashboard', 'Disallow: /login', 'Disallow: /earn', '', 'Sitemap: '.url('/sitemap.xml')];
 
     return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain']);
 });
@@ -34,10 +38,24 @@ Route::get('/p/{product}', [ShopController::class, 'show'])->name('product');
 Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
 Route::post('/cart/{product}', [ShopController::class, 'add'])->name('cart.add');
 Route::patch('/cart/{product}', [ShopController::class, 'update'])->name('cart.update');
+Route::delete('/cart/{product}', [ShopController::class, 'remove'])->name('cart.remove');
 Route::get('/checkout', [ShopController::class, 'checkout'])->name('checkout');
 Route::post('/checkout', [ShopController::class, 'placeOrder'])->name('checkout.place');
 Route::get('/track', [ShopController::class, 'trackForm'])->name('track.form');
 Route::get('/track/{order}', [ShopController::class, 'track'])->name('track');
+
+// Refer & Earn (phone + password; an SMS code verifies the phone when setting a password)
+Route::get('/refer', [ReferralController::class, 'show'])->name('refer');
+Route::post('/refer/login', [ReferralController::class, 'login'])->name('refer.login')->middleware('throttle:10,1');
+Route::post('/refer', [ReferralController::class, 'register'])->name('refer.register')->middleware('throttle:5,1');
+Route::post('/refer/forgot', [ReferralController::class, 'forgot'])->name('refer.forgot')->middleware('throttle:5,1');
+Route::post('/refer/verify', [ReferralController::class, 'verify'])->name('refer.verify')->middleware('throttle:10,1');
+Route::post('/refer/resend', [ReferralController::class, 'resend'])->name('refer.resend')->middleware('throttle:3,1');
+Route::get('/earn', [ReferralController::class, 'dashboard'])->name('earn');
+Route::post('/earn/withdraw', [ReferralController::class, 'withdraw'])->name('earn.withdraw')->middleware('throttle:5,1');
+Route::post('/earn/profile', [ReferralController::class, 'updateProfile'])->name('earn.profile')->middleware('throttle:10,1');
+Route::post('/earn/password', [ReferralController::class, 'changePassword'])->name('earn.password')->middleware('throttle:5,1');
+Route::post('/earn/logout', [ReferralController::class, 'logout'])->name('earn.logout');
 
 // Paystack (Mobile Money)
 Route::post('/track/{order}/pay', [PaymentController::class, 'pay'])->name('payment.pay')->middleware('throttle:10,1');
@@ -56,6 +74,9 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard')->group(functio
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('.orders.show');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('.orders.status');
 
+    Route::get('/sms', [SmsController::class, 'index'])->name('.sms');
+    Route::post('/sms/{sms}/resend', [SmsController::class, 'resend'])->name('.sms.resend')->middleware('throttle:20,1');
+
     Route::get('/products', [ProductController::class, 'index'])->name('.products');
     Route::get('/products/create', [ProductController::class, 'create'])->name('.products.create');
     Route::post('/products', [ProductController::class, 'store'])->name('.products.store');
@@ -67,4 +88,13 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard')->group(functio
     Route::post('/zones', [ZoneController::class, 'store'])->name('.zones.store');
     Route::put('/zones/{zone}', [ZoneController::class, 'update'])->name('.zones.update');
     Route::delete('/zones/{zone}', [ZoneController::class, 'destroy'])->name('.zones.destroy');
+
+    Route::get('/referrals', [AdminReferralController::class, 'index'])->name('.referrals');
+    Route::put('/referrals/settings', [AdminReferralController::class, 'updateSettings'])->name('.referrals.settings');
+    Route::patch('/referrals/withdrawals/{withdrawal}', [AdminReferralController::class, 'processWithdrawal'])->name('.referrals.withdrawals');
+    Route::post('/referrals/{referrer}/password', [AdminReferralController::class, 'resetPassword'])->name('.referrals.password');
+
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('.settings');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('.settings.update');
+    Route::delete('/settings/paystack-secret', [SettingsController::class, 'clearSecret'])->name('.settings.clear-secret');
 });

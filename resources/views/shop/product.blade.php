@@ -29,7 +29,8 @@
 @endpush
 
 @section('content')
-<section class="page">
+<section class="page with-bubbles">
+    @include('shop.partials.bubbles', ['count' => 28])
     <div class="wrap">
         <div class="pdp" style="--c: {{ $product->color }}">
             <div class="pimg"><img src="{{ asset($product->image) }}" alt="{{ $product->name }} bubble gun"></div>
@@ -45,7 +46,7 @@
                             <button type="button" data-step="-1">−</button><span>1</span><button type="button" data-step="1">+</button>
                             <input type="hidden" name="qty" value="1">
                         </div>
-                        <button class="btn-bubble" data-blast>Add to cart</button>
+                        <button class="btn-bubble sun add-cta" data-blast><svg class="cart-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg> Add to cart</button>
                         <button class="btn-bubble pink" name="buy_now" value="1" data-blast>Buy now</button>
                     </form>
                     <p style="margin-top:10px;font-weight:700;color:var(--ink-soft)">{{ $product->stock < 10 ? '🔥 Only '.$product->stock.' left!' : '✅ In stock' }}</p>

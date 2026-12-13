@@ -25,6 +25,24 @@
 [data-theme=dark] .st-delivered { color: #34d399; }
 [data-theme=dark] .st-cancelled { color: #f87171; }
 
+.st-sent { background: rgba(5, 150, 105, .15); color: #059669; }
+.st-failed { background: rgba(220, 38, 38, .13); color: #dc2626; }
+.st-queued { background: rgba(255, 194, 46, .16); color: #d99a00; }
+.st-skipped { background: rgba(148, 163, 184, .18); color: #64748b; }
+[data-theme=dark] .st-sent { color: #34d399; }
+[data-theme=dark] .st-failed { color: #f87171; }
+[data-theme=dark] .st-queued { color: #ffc22e; }
+[data-theme=dark] .st-skipped { color: #cbd5e1; }
+
+/* SMS log */
+.sms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sms-list li { border: 1px solid var(--adm-line); border-radius: 12px; padding: 12px 14px; }
+.sms-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sms-body { margin: 8px 0 6px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.sms-error { color: #dc2626; font-size: 12.5px; margin-top: 4px; }
+.btn-resend { background: none; border: 1px solid var(--adm-line-2); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
+.btn-resend:hover { border-color: var(--brand); color: var(--brand); }
+
 /* Plain tables in admin */
 .bb-table-wrap { overflow-x: auto; }
 .bb-table { width: 100%; border-collapse: collapse; min-width: 640px; }
@@ -84,3 +102,30 @@
 .admin-page nav[role=navigation] span[aria-current] span, .admin-page nav[role=navigation] a { padding: 6px 11px; border-radius: 8px; display: inline-flex; color: inherit; text-decoration: none; }
 .admin-page nav[role=navigation] span[aria-current] span { background: var(--brand); color: #fff; }
 .bb-bar i.zero::after { display: none; }
+
+/* Order page: the items table must fit its column (was clipping the totals) */
+.order-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.order-grid .bb-table { min-width: 0; }
+.order-grid .bb-table td.num-cell { white-space: nowrap; }
+@media (max-width: 900px) { .order-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* BubblePop wordmark in the sidebar */
+.bb-side-logo .bb-wordmark { height: 34px; width: auto; display: block; }
+
+.sidebar-backdrop { display: none; }
+/* Phones: the sidebar is an off-canvas drawer. It starts hidden so the
+   hamburger in the top bar stays visible; .nav-open (set by the toggle,
+   not persisted) slides it in over a backdrop. */
+@media (max-width: 860px) {
+  html .admin-body .admin-sidebar,
+  html.is-collapsed .admin-body .admin-sidebar {
+    flex: 0 0 auto; width: 262px; max-width: calc(100vw - 32px);
+    transform: translateX(calc(-100% - 16px));
+    padding: 20px 12px 12px;
+  }
+  html.nav-open .admin-body .admin-sidebar { transform: translateX(0); }
+  html.is-collapsed .admin-body .admin-sidebar .side-nav { display: grid; }
+  html.is-collapsed .admin-body .bb-side-logo .side-logo-full { display: block; }
+  .admin-body .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  html.nav-open .admin-body .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+}
