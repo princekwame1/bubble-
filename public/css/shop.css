@@ -519,3 +519,12 @@ section { position: relative; z-index: 2; }
 
 /* Green success toast */
 .toast { background: #15803d; color: #fff; box-shadow: 0 14px 40px rgba(21,128,61,.35); }
+
+/* Portrait hero photo on phones / narrow screens */
+@media (max-width: 700px) and (orientation: portrait), (max-width: 560px) {
+  .hero.photo { background-image: var(--hero-img-mobile, var(--hero-img)); background-position: center top; }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 560px) {
+  .hero.photo .hero-panel { align-content: start; align-items: start; padding-top: 92px; }
+  .hero.photo::before { background: linear-gradient(180deg, rgba(22,32,91,.18) 0%, transparent 35%); }
+}

@@ -48,7 +48,7 @@
 
 @section('content')
 @php $heroPhoto = file_exists(public_path('img/hero.jpg')); @endphp
-<section class="hero {{ $heroPhoto ? 'photo' : '' }}" @if ($heroPhoto) style="--hero-img: url('{{ asset('img/hero.jpg') }}')" @endif>
+<section class="hero {{ $heroPhoto ? 'photo' : '' }}" @if ($heroPhoto) style="--hero-img: url('{{ asset('img/hero.jpg') }}'); --hero-img-mobile: url('{{ asset(file_exists(public_path('img/hero-mobile.jpg')) ? 'img/hero-mobile.jpg' : 'img/hero.jpg') }}')" @endif>
     @include('shop.partials.bubbles', ['count' => 45])
     <div class="wrap">
         <div class="hero-panel">
